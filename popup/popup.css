@@ -1,0 +1,65 @@
+/* popup.css */
+/* 现代风格，参考常见 Chrome 插件弹窗设计 */
+
+body {
+  margin: 0;
+  padding: 0;
+  width: 280px;
+  font-family: "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+  background: #f7f8fa;
+}
+
+.popup-container {
+  padding: 20px 16px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.popup-title {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 16px;
+  color: #222;
+  text-align: center;
+}
+
+#tab-title-input {
+  padding: 8px 12px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  font-size: 15px;
+  margin-bottom: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+  background: #fff;
+}
+
+#tab-title-input:focus {
+  border-color: #409eff;
+}
+
+#rename-btn {
+  padding: 8px 0;
+  background: linear-gradient(90deg, #409eff 0%, #66b1ff 100%);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(64, 158, 255, 0.12);
+  transition: background 0.2s, box-shadow 0.2s;
+}
+
+#rename-btn:hover, #rename-btn:active {
+  background: linear-gradient(90deg, #66b1ff 0%, #409eff 100%);
+  box-shadow: 0 4px 16px rgba(64, 158, 255, 0.18);
+}
+
+#status {
+  margin-top: 10px;
+  min-height: 20px;
+  font-size: 14px;
+  text-align: center;
+}

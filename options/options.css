@@ -1,0 +1,110 @@
+/* options.css */
+/* 现代卡片风格，参考常见 Chrome 插件管理页设计 */
+
+body {
+  margin: 0;
+  padding: 0;
+  font-family: "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+  background: #f7f8fa;
+}
+
+.options-container {
+  max-width: 600px;
+  margin: 32px auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 16px rgba(64, 158, 255, 0.10);
+  padding: 32px 24px 24px 24px;
+}
+
+.options-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: #222;
+  margin-bottom: 24px;
+  text-align: center;
+}
+
+#records-list {
+  margin-bottom: 24px;
+}
+
+.record-item {
+  display: flex;
+  align-items: center;
+  background: #f4f8ff;
+  border-radius: 8px;
+  padding: 12px 10px;
+  margin-bottom: 14px;
+  box-shadow: 0 1px 4px rgba(64, 158, 255, 0.06);
+  gap: 10px;
+}
+
+.record-url {
+  flex: 2;
+  font-size: 14px;
+  color: #666;
+  word-break: break-all;
+  margin-right: 8px;
+}
+
+.record-title-input {
+  flex: 1.2;
+  padding: 6px 10px;
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+  font-size: 15px;
+  background: #fff;
+  margin-right: 8px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.record-title-input:focus {
+  border-color: #409eff;
+}
+
+.save-btn, .del-btn, .danger-btn {
+  padding: 6px 16px;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  margin-right: 6px;
+  transition: background 0.2s, box-shadow 0.2s;
+}
+
+.save-btn {
+  background: linear-gradient(90deg, #409eff 0%, #66b1ff 100%);
+  color: #fff;
+  box-shadow: 0 1px 4px rgba(64, 158, 255, 0.10);
+}
+
+.save-btn:hover {
+  background: linear-gradient(90deg, #66b1ff 0%, #409eff 100%);
+}
+
+.del-btn, .danger-btn {
+  background: #ff4d4f;
+  color: #fff;
+  box-shadow: 0 1px 4px rgba(255, 77, 79, 0.10);
+}
+
+.del-btn:hover, .danger-btn:hover {
+  background: #d9363e;
+}
+
+.danger-btn {
+  width: 100%;
+  margin-top: 8px;
+  font-size: 15px;
+  padding: 10px 0;
+}
+
+.empty-tip {
+  color: #aaa;
+  text-align: center;
+  font-size: 15px;
+  padding: 32px 0;
+}
