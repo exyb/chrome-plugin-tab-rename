@@ -1,5 +1,12 @@
 {
   "manifest_version": 3,
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
   "name": "标签页重命名器",
   "description": "通过插件按钮为当前标签页改名，并管理标签名称-网址记录。",
   "version": "1.0.0",
