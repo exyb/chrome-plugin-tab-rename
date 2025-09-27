@@ -119,20 +119,16 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // 简单页面切换
   const btns = document.querySelectorAll('.sidebar-btn');
-  const pages = {
-    rules: document.getElementById('page-rules'),
-    instances: document.getElementById('page-instances'),
-    test: document.getElementById('page-test')
-  };
+  const pageRules = document.getElementById('page-rules');
   btns.forEach(btn => {
     btn.addEventListener('click', () => {
       btns.forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
-      Object.keys(pages).forEach(key => {
-        pages[key].style.display = (btn.dataset.page === key) ? '' : 'none';
-      });
-      // 切换到规则页面时刷新
-      if (btn.dataset.page === 'rules') renderRulesList();
+      // 只显示规则页面
+      if (btn.dataset.page === 'rules') {
+        pageRules.style.display = '';
+        renderRulesList();
+      }
     });
   });
 
@@ -144,13 +140,12 @@ document.addEventListener('DOMContentLoaded', function () {
     formDiv.style.marginBottom = '18px';
     formDiv.innerHTML = i18nHtml(`
       <form id="add-rule-form" style="display:flex;gap:12px;align-items:center;margin-bottom:10px;">
-        <input type="text" id="add-rule-id" placeholder="__MSG_id__" style="width:60px;" required />
         <select id="add-rule-type" style="width:70px;">
           <option value="url">url</option>
           <option value="glob">glob</option>
           <option value="regex">regex</option>
         </select>
-        <input type="text" id="add-rule-content" placeholder="__MSG_ruleContent__" style="width:120px;" required />
+        <input type="text" id="add-rule-content" placeholder="__MSG_ruleContent__" style="width:360px;" required />
         <input type="text" id="add-rule-title" placeholder="__MSG_newTabName__" style="width:120px;" required />
         <button type="submit" style="padding:4px 16px;background:#409eff;color:#fff;border:none;border-radius:4px;cursor:pointer;">__MSG_addRule__</button>
       </form>
@@ -159,22 +154,19 @@ document.addEventListener('DOMContentLoaded', function () {
 
     formDiv.querySelector('#add-rule-form').addEventListener('submit', function(e) {
       e.preventDefault();
-      const id = formDiv.querySelector('#add-rule-id').value.trim();
       const type = formDiv.querySelector('#add-rule-type').value;
       const ruleContent = formDiv.querySelector('#add-rule-content').value.trim();
       const newTitle = formDiv.querySelector('#add-rule-title').value.trim();
-      if (!id || !ruleContent || !newTitle) {
-        alert('ID、规则内容和新标签名不能为空');
+      if (!ruleContent || !newTitle) {
+        alert('规则内容和新标签名不能为空');
         return;
       }
+      // 自动生成唯一ID
+      const id = 'rule_' + Date.now();
       chrome.storage.local.get({ tabRules: [] }, function(data) {
         let tabRules = Array.isArray(data.tabRules) ? data.tabRules : [];
-        if (tabRules.some(r => r.id === id)) {
-          alert('ID已存在，请使用唯一ID');
-          return;
-        }
         tabRules.push({
-          id, // 直接用用户输入，无前缀
+          id,
           type,
           rule: ruleContent,
           newTitle
@@ -200,56 +192,57 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     chrome.storage.local.get({ tabRules: [] }, function(data) {
       const tabRules = Array.isArray(data.tabRules) ? data.tabRules : [];
-      // 页面控制台打印 newTitle 匹配情况（根据当前页面 url 匹配规则）
+      // 仅在业务页面（非 options 页面）才做规则匹配日志输出
       const currentUrl = window.location.href;
-      let matched = false;
-      for (const r of tabRules) {
-        if (!r.newTitle || !r.newTitle.trim()) continue;
-        if (r.type === 'url' && r.rule === currentUrl) {
-          matched = true;
-          break;
-        }
-        if (r.type === 'glob') {
-          // 简单 glob 匹配（* 号支持）
-          const globToReg = s => new RegExp('^' + s.replace(/\*/g, '.*') + '$');
-          if (globToReg(r.rule).test(currentUrl)) {
+      if (!currentUrl.includes('options/options.html')) {
+        let matched = false;
+        for (const r of tabRules) {
+          if (!r.newTitle || !r.newTitle.trim()) continue;
+          if (r.type === 'url' && r.rule === currentUrl) {
             matched = true;
             break;
           }
-        }
-        if (r.type === 'regex') {
-          try {
-            if (new RegExp(r.rule).test(currentUrl)) {
+          if (r.type === 'glob') {
+            const globToReg = s => new RegExp('^' + s.replace(/\*/g, '.*') + '$');
+            if (globToReg(r.rule).test(currentUrl)) {
               matched = true;
               break;
             }
-          } catch (e) {}
+          }
+          if (r.type === 'regex') {
+            try {
+              if (new RegExp(r.rule).test(currentUrl)) {
+                matched = true;
+                break;
+              }
+            } catch (e) {}
+          }
         }
-      }
-      if (matched) {
-        window.console.log('找到 newTitle');
-      } else {
-        window.console.log('没有找到 newTitle');
+        if (matched) {
+          window.console.log('找到 newTitle');
+        } else {
+          window.console.log('没有找到 newTitle');
+        }
       }
       if (tabRules.length === 0) {
         rulesList.textContent = messages && messages['noRules'] ? messages['noRules'].message : '__MSG_noRules__';
         return;
       }
       let html = '<table style="width:100%;border-collapse:collapse;"><thead><tr>' +
-        '<th style="border-bottom:1px solid #eee;padding:8px;">__MSG_id__</th>' +
-        '<th style="border-bottom:1px solid #eee;padding:8px;">__MSG_type__</th>' +
-        '<th style="border-bottom:1px solid #eee;padding:8px;">__MSG_ruleContent__</th>' +
-        '<th style="border-bottom:1px solid #eee;padding:8px;">__MSG_newTabName__</th>' +
+        '<th style="border-bottom:1px solid #eee;padding:8px;border-right:1px solid #eee;">__MSG_id__</th>' +
+        '<th style="border-bottom:1px solid #eee;padding:8px;border-right:1px solid #eee;">__MSG_type__</th>' +
+        '<th style="border-bottom:1px solid #eee;padding:8px;border-right:1px solid #eee;">__MSG_ruleContent__</th>' +
+        '<th style="border-bottom:1px solid #eee;padding:8px;border-right:1px solid #eee;">__MSG_newTabName__</th>' +
         '<th style="border-bottom:1px solid #eee;padding:8px;">__MSG_action__</th>' +
         '</tr></thead><tbody>';
       for (const rule of tabRules) {
         // 去掉 rule_ 前缀
         const ruleId = (rule.id || '').replace(/^rule_/, '');
         html += `<tr data-rule-id="${rule.id}">
-          <td style="border-bottom:1px solid #f0f0f0;padding:8px;">${ruleId}</td>
-          <td style="border-bottom:1px solid #f0f0f0;padding:8px;">${rule.type || ''}</td>
-          <td style="border-bottom:1px solid #f0f0f0;padding:8px;">${rule.rule || ''}</td>
-          <td style="border-bottom:1px solid #f0f0f0;padding:8px;">${rule.newTitle || ''}</td>
+          <td style="border-bottom:1px solid #f0f0f0;padding:8px;border-right:1px solid #eee;">${ruleId}</td>
+          <td style="border-bottom:1px solid #f0f0f0;padding:8px;border-right:1px solid #eee;">${rule.type || ''}</td>
+          <td style="border-bottom:1px solid #f0f0f0;padding:8px;border-right:1px solid #eee;">${rule.rule || ''}</td>
+          <td style="border-bottom:1px solid #f0f0f0;padding:8px;border-right:1px solid #eee;">${rule.newTitle || ''}</td>
           <td style="border-bottom:1px solid #f0f0f0;padding:8px;">
             <button class="edit-rule-btn" style="margin-right:8px;">__MSG_edit__</button>
             <button class="delete-rule-btn" style="color:#fff;background:#ff4d4f;border:none;padding:4px 10px;border-radius:4px;cursor:pointer;">__MSG_delete__</button>
@@ -297,7 +290,7 @@ document.addEventListener('DOMContentLoaded', function () {
                   <option value="regex" ${rule.type === 'regex' ? 'selected' : ''}>regex</option>
                 </select>
               </td>
-              <td><input type="text" class="edit-rule" value="${rule.rule || ''}" style="width:120px;" placeholder="__MSG_ruleContent__" /></td>
+              <td><input type="text" class="edit-rule" value="${rule.rule || ''}" style="width:360px;" placeholder="__MSG_ruleContent__" /></td>
               <td><input type="text" class="edit-title" value="${rule.newTitle || ''}" style="width:120px;" placeholder="__MSG_newTabName__" /></td>
               <td>
                 <button class="save-edit-btn" style="margin-right:8px;">__MSG_saveEdit__</button>

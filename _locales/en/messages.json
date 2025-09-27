@@ -4,20 +4,8 @@
     "description": "插件设置页面标题"
   },
   "rulesPage": {
-    "message": "Rules Page",
+    "message": "Rules Settings",
     "description": "侧边栏和页面标题：规则页面"
-  },
-  "instancesPage": {
-    "message": "Instances Page",
-    "description": "侧边栏和页面标题：实例页面"
-  },
-  "testPage": {
-    "message": "Test Page",
-    "description": "侧边栏和页面标题：测试页面"
-  },
-  "loadingRules": {
-    "message": "Loading rules list...",
-    "description": "规则列表加载提示"
   },
   "instancesDesc": {
     "message": "The list of matched instances will be shown here.",

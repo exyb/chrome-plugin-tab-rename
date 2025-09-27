@@ -1,3 +1,17 @@
+/**
+ * popup/popup.js
+ * 日志开关由 chrome.storage.local.get({ debug: false }) 控制
+ * 可在 options 页面或 popup 页面设置 debug=true/false
+ */
+const _rawLog = window.console.log;
+function log(...args) {
+  if (window._DEBUG) _rawLog.apply(window.console, args);
+}
+chrome.storage.local.get({ debug: false }, function(data) {
+  window._DEBUG = !!data.debug;
+  // 你可以在此回调内安全使用 log(...) 输出调试信息
+  // 例如：log('popup.js loaded');
+});
 /* console.log('popup.js loaded'); */
 /* popup.js */
 // 统一声明 ruleTabBtns，避免未定义报错
@@ -275,7 +289,13 @@ document.addEventListener('DOMContentLoaded', function () {
                   matchedRule = rule;
                   break;
                 }
-              } catch (e) {}
+              } catch (e) {
+                const status = document.getElementById('status');
+                if (status) {
+                  status.textContent = '正则表达式有误: ' + e.message;
+                  status.style.color = 'red';
+                }
+              }
             }
           }
         }
@@ -346,8 +366,14 @@ if (matchedRadio) {
             if (globToReg(ruleContent).test(currentUrl)) canMatch = true;
           } else if (currentRuleType === 'regex') {
             try {
-              if (new RegExp(ruleContent).test(currentUrl)) canMatch = true;
-            } catch (e) {}
+              if (new RegExp(ruleContent).test(currentUrl)) {
+                canMatch = true;
+              }
+            } catch (e) {
+              status.textContent = '正则表达式有误: ' + e.message;
+              status.style.color = 'red';
+              return;
+            }
           }
           if (!canMatch) {
             status.textContent = '规则无法命中当前页面，请检查规则内容';

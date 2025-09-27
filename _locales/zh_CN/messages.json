@@ -4,20 +4,8 @@
     "description": "插件设置页面标题"
   },
   "rulesPage": {
-    "message": "规则页面",
-    "description": "侧边栏和页面标题：规则页面"
-  },
-  "instancesPage": {
-    "message": "实例页面",
-    "description": "侧边栏和页面标题：实例页面"
-  },
-  "testPage": {
-    "message": "测试页面",
-    "description": "侧边栏和页面标题：测试页面"
-  },
-  "loadingRules": {
-    "message": "正在加载规则列表...",
-    "description": "规则列表加载提示"
+    "message": "规则设置",
+    "description": "规则设置"
   },
   "instancesDesc": {
     "message": "这里将展示当前命中的实例列表。",
