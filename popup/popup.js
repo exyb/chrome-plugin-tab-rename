@@ -487,14 +487,41 @@ if (ruleRadioInputs && ruleRadioInputs.length) {
         });
         const currentLabel = document.querySelector(`label[for="rule-type-${currentRuleType}"]`);
         if (currentLabel) currentLabel.classList.add('active');
-        // 2. 切换时，优先显示该类型的自定义规则内容，否则显示当前网址
+        // 2. 切换时，优先显示该类型命中当前页面的规则内容，否则显示当前网址
         if (ruleContentInput) {
-          const map = window._tabRuleContentMap || {};
-          if (map[currentRuleType]) {
-            ruleContentInput.value = map[currentRuleType];
-          } else {
-            ruleContentInput.value = window._currentTabUrl || '';
-          }
+          chrome.storage.local.get({ tabRules: [] }, function(data) {
+            const tabRules = Array.isArray(data.tabRules) ? data.tabRules : [];
+            const currentUrl = window._currentTabUrl || '';
+            let matchedRule = null;
+            for (const rule of tabRules) {
+              if (rule.type === currentRuleType) {
+                if (currentRuleType === 'url' && rule.rule === currentUrl) {
+                  matchedRule = rule;
+                  break;
+                }
+                if (currentRuleType === 'glob') {
+                  const globToReg = s => new RegExp('^' + s.replace(/\*/g, '.*') + '$');
+                  if (globToReg(rule.rule).test(currentUrl)) {
+                    matchedRule = rule;
+                    break;
+                  }
+                }
+                if (currentRuleType === 'regex') {
+                  try {
+                    if (new RegExp(rule.rule).test(currentUrl)) {
+                      matchedRule = rule;
+                      break;
+                    }
+                  } catch (e) {}
+                }
+              }
+            }
+            if (matchedRule) {
+              ruleContentInput.value = matchedRule.rule;
+            } else {
+              ruleContentInput.value = currentUrl;
+            }
+          });
         }
         // 3. 如果切换到 url 类型且标签名输入框为空，也填充当前网址
         if (currentRuleType === 'url' && input && (!input.value || input.value === '')) {
