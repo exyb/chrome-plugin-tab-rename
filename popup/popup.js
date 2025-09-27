@@ -48,6 +48,116 @@ function setTabTitle(tabId, title, callback) {
 }
 
 document.addEventListener('DOMContentLoaded', function () {
+  // 国际化渲染函数，支持即时切换语言
+  function renderI18n(lang) {
+    fetch(chrome.runtime.getURL('_locales/' + lang + '/messages.json'))
+      .then(res => res.json())
+      .then(messages => {
+        // 递归替换所有 __MSG_xxx__ 占位符
+        function applyI18n(node) {
+          const MSG_REGEX = /__MSG_([a-zA-Z0-9_]+)__/g;
+          if (node.nodeType === Node.TEXT_NODE) {
+            node.nodeValue = node.nodeValue.replace(MSG_REGEX, (m, key) => messages[key] ? messages[key].message : m);
+          } else if (node.nodeType === Node.ELEMENT_NODE) {
+            for (const attr of node.attributes || []) {
+              attr.value = attr.value.replace(MSG_REGEX, (m, key) => messages[key] ? messages[key].message : m);
+            }
+            for (const child of node.childNodes) {
+              applyI18n(child);
+            }
+          }
+        }
+        applyI18n(document.body);
+        // 替换页面 <title>
+        if (messages['popupTitle'] && document.title) {
+          document.title = messages['popupTitle'].message;
+        }
+        // 刷新所有动态国际化内容
+        function refreshDynamicI18n(msgs) {
+          // 递归替换 .popup-container 内所有 __MSG_xxx__ 占位符（文本节点和属性）
+          function replaceNode(node) {
+            const MSG_REGEX = /__MSG_([a-zA-Z0-9_]+)__/g;
+            if (node.nodeType === Node.TEXT_NODE) {
+              node.nodeValue = node.nodeValue.replace(MSG_REGEX, (m, key) => msgs[key] ? msgs[key].message : m);
+            } else if (node.nodeType === Node.ELEMENT_NODE) {
+              for (const attr of node.attributes || []) {
+                attr.value = attr.value.replace(MSG_REGEX, (m, key) => msgs[key] ? msgs[key].message : m);
+              }
+              node.childNodes.forEach(replaceNode);
+            }
+          }
+          const popupContainer = document.querySelector('.popup-container');
+          if (popupContainer) replaceNode(popupContainer);
+
+          // 主标题
+          const h3 = popupContainer ? popupContainer.querySelector('h3') : null;
+          if (h3 && msgs['popupTitle']) h3.textContent = msgs['popupTitle'].message;
+
+          // 设置按钮
+          const settingsBtn = document.getElementById('settings-btn');
+          if (settingsBtn && msgs['settings']) settingsBtn.title = msgs['settings'].message;
+
+          // darkmode按钮
+          const darkmodeBtn = document.getElementById('darkmode-btn');
+          if (darkmodeBtn && msgs['darkMode']) darkmodeBtn.title = msgs['darkMode'].message;
+
+          // 输入区 label
+          const ruleContentLabel = document.querySelector('label[for="rule-content-input"]');
+          if (ruleContentLabel && msgs['ruleContentLabel']) ruleContentLabel.textContent = msgs['ruleContentLabel'].message;
+          const tabTitleLabel = document.querySelector('label[for="tab-title-input"]');
+          if (tabTitleLabel && msgs['tabTitleLabel']) tabTitleLabel.textContent = msgs['tabTitleLabel'].message;
+
+          // 输入框 placeholder
+          const ruleContentInput = document.getElementById('rule-content-input');
+          if (ruleContentInput && msgs['ruleContentPlaceholder']) {
+            ruleContentInput.placeholder = msgs['ruleContentPlaceholder'].message;
+          }
+          const tabTitleInput = document.getElementById('tab-title-input');
+          if (tabTitleInput && msgs['tabTitlePlaceholder']) {
+            tabTitleInput.placeholder = msgs['tabTitlePlaceholder'].message;
+          }
+
+          // 按钮文本
+          const renameBtn = document.getElementById('rename-btn');
+          if (renameBtn && msgs['save']) {
+            renameBtn.textContent = msgs['save'].message;
+          }
+
+          // 规则类型 label
+          const labelUrl = document.querySelector('label[for="rule-type-url"]');
+          if (labelUrl && msgs['ruleTypeUrl']) labelUrl.textContent = msgs['ruleTypeUrl'].message;
+          const labelGlob = document.querySelector('label[for="rule-type-glob"]');
+          if (labelGlob && msgs['ruleTypeGlob']) labelGlob.textContent = msgs['ruleTypeGlob'].message;
+          const labelRegex = document.querySelector('label[for="rule-type-regex"]');
+          if (labelRegex && msgs['ruleTypeRegex']) labelRegex.textContent = msgs['ruleTypeRegex'].message;
+
+          // 状态提示（如有国际化 key，可补充）
+          const status = document.getElementById('status');
+          if (status && status.textContent && msgs[status.textContent]) {
+            status.textContent = msgs[status.textContent].message;
+          }
+        }
+        refreshDynamicI18n(messages);
+      });
+  }
+  // 页面加载时替换
+  let langSelect = document.getElementById('lang-select');
+  chrome.storage.local.get({ lang: '' }, function (data) {
+    let lang = data.lang || chrome.i18n.getUILanguage();
+    if (lang !== 'zh_CN' && lang !== 'en') lang = 'zh_CN';
+    if (langSelect) langSelect.value = lang;
+    renderI18n(lang);
+    // 监听语言切换
+    if (langSelect) {
+      langSelect.addEventListener('change', function () {
+        const newLang = langSelect.value;
+        chrome.storage.local.set({ lang: newLang }, function () {
+          renderI18n(newLang);
+        });
+      });
+    }
+  });
+
   // darkmode 切换逻辑
   const darkmodeBtn = document.getElementById('darkmode-btn');
   const darkmodeIcon = document.getElementById('darkmode-icon');
@@ -72,74 +182,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-  // 国际化渲染函数，优先使用自定义语言
-  // popup 主体模板（只包含 .popup-container 内部结构）
-  const popupContainerTemplate = `
-    <div class="d-flex align-items-center justify-content-between mb-2" style="min-height:40px;">
-      <h2 class="h5 mb-0">__MSG_popupTitle__</h2>
-      <div class="d-flex align-items-center" style="gap:6px;">
-        <select id="lang-select" class="form-select form-select-sm" style="width:70px;min-width:0;padding:2px 8px;background:transparent;border:none;">
-          <option value="zh_CN">中文</option>
-          <option value="en">English</option>
-        </select>
-        <button id="darkmode-btn" title="Dark Mode" class="btn btn-sm" style="font-size:18px;background:transparent;border:none;padding:2px 8px;">
-          <span id="darkmode-icon">🌙</span>
-        </button>
-        <button id="settings-btn" title="__MSG_settings__" class="btn btn-sm" style="background:transparent;border:none;padding:2px 8px;">
-          <span>⚙️</span>
-        </button>
-      </div>
-    </div>
-    <div class="rule-section">
-      <div class="mb-2">
-        <div id="rule-tabs" class="btn-group" role="group" aria-label="__MSG_ruleTypeLabel__">
-          <input type="radio" class="btn-check" name="rule-type" id="rule-type-url" value="url" autocomplete="off" >
-          <label class="btn btn-outline-primary btn-sm" for="rule-type-url">__MSG_ruleTypeUrl__</label>
-          <input type="radio" class="btn-check" name="rule-type" id="rule-type-glob" value="glob" autocomplete="off">
-          <label class="btn btn-outline-primary btn-sm" for="rule-type-glob">__MSG_ruleTypeGlob__</label>
-          <input type="radio" class="btn-check" name="rule-type" id="rule-type-regex" value="regex" autocomplete="off">
-          <label class="btn btn-outline-primary btn-sm" for="rule-type-regex">__MSG_ruleTypeRegex__</label>
-        </div>
-      </div>
-      <div class="mb-3">
-        <label for="rule-content-input" class="form-label">__MSG_ruleContentLabel__</label>
-        <textarea id="rule-content-input" class="form-control form-control-sm" rows="2" style="resize:vertical;width:100%;" placeholder="__MSG_ruleContentPlaceholder__"></textarea>
-      </div>
-    </div>
-    <div class="mb-3">
-      <label for="tab-title-input" class="form-label">__MSG_tabTitleLabel__</label>
-      <textarea id="tab-title-input" class="form-control form-control-sm" rows="2" style="resize:vertical;width:100%;" placeholder="__MSG_tabTitlePlaceholder__"></textarea>
-    </div>
-    <button id="rename-btn" class="btn btn-primary btn-sm w-100 mb-2">__MSG_save__</button>
-    <div id="status" class="text-center small"></div>
-  `;
-
-  function renderI18n(lang) {
-    // 读取 messages.json
-    let messages = {};
-    function i18nHtml(html, messages) {
-      return html.replace(/__MSG_(\w+)__/g, function (m, key) {
-        return messages[key] ? messages[key].message : m;
-      });
-    }
-    // 加载对应语言的 messages.json
-    fetch(chrome.runtime.getURL('_locales/' + lang + '/messages.json'))
-      .then(res => res.json())
-      .then(json => {
-        messages = json;
-        // 重新渲染 .popup-container
-        const container = document.querySelector('.popup-container');
-        if (container) {
-          container.innerHTML = i18nHtml(popupContainerTemplate, messages);
-        }
-        // 替换 title
-        if (messages['popupTitle'] && document.title) {
-          document.title = messages['popupTitle'].message;
-        }
-        // 重新绑定事件（darkmode、lang-select、settings、radio等）
-        bindPopupEvents(lang);
-      });
-  }
+  // 已移除 popupContainerTemplate 及 renderI18n 动态渲染相关代码，结构和国际化由 popup.html 控制
 
   // 事件绑定函数
   function bindPopupEvents(lang) {
@@ -199,21 +242,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const btn = document.getElementById('rename-btn');
     const status = document.getElementById('status');
     let currentRuleType = 'url';
-    if (ruleRadioInputs && ruleRadioInputs.length) {
-      ruleRadioInputs.forEach(radio => {
-        radio.addEventListener('change', function () {
-          if (this.checked) {
-            currentRuleType = this.value;
-            if (!ruleContentInput.value) {
-              ruleContentInput.value = window._currentTabUrl || '';
-            }
-            if (currentRuleType === 'url' && (!input.value || input.value === '')) {
-              input.value = window._currentTabUrl || '';
-            }
-          }
-        });
-      });
-    }
+/* 已移除旧的 radiobox change 事件绑定逻辑，统一由下方代码处理 label active 切换 */
 
     // 获取当前 tab 并填充
     getCurrentTab(function (tab) {
@@ -260,12 +289,12 @@ document.addEventListener('DOMContentLoaded', function () {
               if (label) label.classList.remove('active');
             });
             const matchedRadio = Array.from(ruleRadioInputs).find(r => r.value === matchedRule.type);
-            if (matchedRadio) {
-              matchedRadio.checked = true;
-              matchedRadio.dispatchEvent(new Event('change', { bubbles: true }));
-              const label = document.querySelector(`label[for="rule-type-${matchedRadio.value}"]`);
-              if (label) label.classList.add('active');
-            }
+if (matchedRadio) {
+  matchedRadio.checked = true;
+  // 只设置 checked 和 active，不触发 change 事件，避免多重 active
+  const label = document.querySelector(`label[for="rule-type-${matchedRadio.value}"]`);
+  if (label) label.classList.add('active');
+}
             currentRuleType = matchedRule.type;
           }
           if (ruleContentInput) ruleContentInput.value = matchedRule.rule || tab.url;
@@ -374,22 +403,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   }
 
-  // 初始化语言选择
-  const langSelect = document.getElementById('lang-select');
-  chrome.storage.local.get({ lang: '' }, function (data) {
-    let lang = data.lang || chrome.i18n.getUILanguage();
-    if (lang !== 'zh_CN' && lang !== 'en') lang = 'zh_CN';
-    langSelect.value = lang;
-    renderI18n(lang);
-  });
-
-  // 监听语言切换
-  langSelect.addEventListener('change', function () {
-    const lang = langSelect.value;
-    chrome.storage.local.set({ lang }, function () {
-      renderI18n(lang);
-    });
-  });
+  // 初始化语言选择（已合并到上方，避免重复声明 langSelect）
 
   const input = document.getElementById('tab-title-input');
   const btn = document.getElementById('rename-btn');
@@ -433,23 +447,30 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // 规则类型切换（radio box）
   let currentRuleType = 'url';
-  if (ruleRadioInputs && ruleRadioInputs.length) {
-    ruleRadioInputs.forEach(radio => {
-      radio.addEventListener('change', function () {
-        if (this.checked) {
-          currentRuleType = this.value;
-          // 切换时，如果内容为空则填充当前网址
-          if (!ruleContentInput.value) {
-            ruleContentInput.value = window._currentTabUrl || '';
-          }
-          // 如果切换到 url 类型且标签名输入框为空，也填充当前网址
-          if (currentRuleType === 'url' && (!input.value || input.value === '')) {
-            input.value = window._currentTabUrl || '';
-          }
+if (ruleRadioInputs && ruleRadioInputs.length) {
+  ruleRadioInputs.forEach(radio => {
+    radio.addEventListener('change', function () {
+      if (this.checked) {
+        currentRuleType = this.value;
+        // 1. radiobox切换时，所有label去掉active，仅当前加active
+        ruleRadioInputs.forEach(radioItem => {
+          const label = document.querySelector(`label[for="rule-type-${radioItem.value}"]`);
+          if (label) label.classList.remove('active');
+        });
+        const currentLabel = document.querySelector(`label[for="rule-type-${currentRuleType}"]`);
+        if (currentLabel) currentLabel.classList.add('active');
+        // 2. 切换时，规则内容直接重置为当前网页网址
+        if (ruleContentInput) {
+          ruleContentInput.value = window._currentTabUrl || '';
         }
-      });
+        // 3. 如果切换到 url 类型且标签名输入框为空，也填充当前网址
+        if (currentRuleType === 'url' && input && (!input.value || input.value === '')) {
+          input.value = window._currentTabUrl || '';
+        }
+      }
     });
-  }
+  });
+}
 
   getCurrentTab(function (tab) {
     window._currentTabUrl = tab.url;

@@ -55,59 +55,66 @@ document.addEventListener('DOMContentLoaded', function () {
     applyDarkmode(data.darkmode);
   });
 
-  // 国际化渲染函数，优先使用自定义语言
+  // 国际化渲染函数，支持即时切换语言
   function renderI18n(lang) {
-    let messages = {};
-    function applyI18n() {
-      document.querySelectorAll('*').forEach(function (el) {
-        if (el.childNodes.length === 1 && el.childNodes[0].nodeType === Node.TEXT_NODE) {
-          el.textContent = el.textContent.replace(/__MSG_(\w+)__/g, function (m, key) {
-            return messages[key] ? messages[key].message : m;
-          });
-        }
-        Array.from(el.attributes).forEach(function (attr) {
-          attr.value = attr.value.replace(/__MSG_(\w+)__/g, function (m, key) {
-            return messages[key] ? messages[key].message : m;
-          });
-        });
-      });
-      // 替换页面 <title> 和主标题国际化
-      const extTitle = messages['extensionName'] ? messages['extensionName'].message : '';
-      const titleTag = document.querySelector('title');
-      if (titleTag && extTitle) titleTag.textContent = extTitle;
-      const h1Tag = document.querySelector('h1');
-      if (h1Tag && extTitle) h1Tag.textContent = extTitle;
-    }
     fetch(chrome.runtime.getURL('_locales/' + lang + '/messages.json'))
       .then(res => res.json())
-      .then(json => {
-        messages = json;
-        applyI18n();
+      .then(messages => {
+        // 递归替换所有 __MSG_xxx__ 占位符
+        function applyI18n(node) {
+          if (node.nodeType === Node.TEXT_NODE) {
+            node.textContent = node.textContent.replace(/__MSG_(\w+)__/g, (m, key) => messages[key] ? messages[key].message : m);
+          } else if (node.nodeType === Node.ELEMENT_NODE) {
+            Array.from(node.attributes).forEach(attr => {
+              attr.value = attr.value.replace(/__MSG_(\w+)__/g, (m, key) => messages[key] ? messages[key].message : m);
+            });
+            node.childNodes.forEach(applyI18n);
+          }
+        }
+        applyI18n(document.body);
+        // 替换页面 <title> 和主标题国际化
+        const extTitle = messages['extensionName'] ? messages['extensionName'].message : '';
+        const titleTag = document.querySelector('title');
+        if (titleTag && extTitle) titleTag.textContent = extTitle;
+        const h1Tag = document.querySelector('h1');
+        if (h1Tag && extTitle) h1Tag.textContent = extTitle;
         // 渲染规则列表（需在国际化后渲染）
         if (typeof renderRulesList === 'function') renderRulesList(messages);
       });
   }
+  // 初始化语言选择
+  const langSelect = document.getElementById('lang-select');
   chrome.storage.local.get({ lang: '' }, function (data) {
     let lang = data.lang || chrome.i18n.getUILanguage();
     if (lang !== 'zh_CN' && lang !== 'en') lang = 'zh_CN';
+    if (langSelect) langSelect.value = lang;
     renderI18n(lang);
+    // 监听语言切换
+    if (langSelect) {
+      langSelect.addEventListener('change', function () {
+        const newLang = langSelect.value;
+        chrome.storage.local.set({ lang: newLang }, function () {
+          renderI18n(newLang);
+        });
+      });
+    }
   });
   // 页面结构诊断
   const container = document.querySelector('.options-container');
   if (container) {
-    console.log('options-container offsetWidth:', container.offsetWidth);
-    console.log('options-container offsetHeight:', container.offsetHeight);
-    console.log('options-container rect:', container.getBoundingClientRect());
-    console.log('window.innerWidth:', window.innerWidth);
-    console.log('window.innerHeight:', window.innerHeight);
+    // console.log('options-container offsetWidth:', container.offsetWidth);
+    // console.log('options-container offsetHeight:', container.offsetHeight);
+    // console.log('options-container rect:', container.getBoundingClientRect());
+    // console.log('window.innerWidth:', window.innerWidth);
+    // console.log('window.innerHeight:', window.innerHeight);
     const computed = window.getComputedStyle(container);
-    console.log('options-container computed width:', computed.width);
-    console.log('options-container computed height:', computed.height);
-    console.log('options-container computed position:', computed.position);
-    console.log('options-container computed display:', computed.display);
-    console.log('options-container computed flex:', computed.flex);
+    // console.log('options-container computed width:', computed.width);
+    // console.log('options-container computed height:', computed.height);
+    // console.log('options-container computed position:', computed.position);
+    // console.log('options-container computed display:', computed.display);
+    // console.log('options-container computed flex:', computed.flex);
   } else {
-    console.log('options-container 未找到');
+    console.log('options-container not found');
   }
 
   // 简单页面切换
