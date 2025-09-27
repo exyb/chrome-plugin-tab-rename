@@ -1,4 +1,4 @@
-console.log('popup.js loaded');
+/* console.log('popup.js loaded'); */
 /* popup.js */
 // 统一声明 ruleTabBtns，避免未定义报错
 const ruleTabBtns = document.querySelectorAll('.rule-tab-btn');
@@ -15,16 +15,7 @@ function getCurrentTab(callback) {
   });
 }
 
-// 保存标签名-网址到 storage
-function saveTabTitle(url, title) {
-  chrome.storage.local.get({ tabTitles: {} }, function (data) {
-    const tabTitles = data.tabTitles;
-    tabTitles[url] = title;
-    chrome.storage.local.set({ tabTitles }, function () {
-      // 保存成功
-    });
-  });
-}
+/* 已废弃 tabTitles，仅保留 tabRules */
 
 // 注入 content script 修改标签页标题
 function setTabTitle(tabId, title, callback) {
@@ -65,6 +56,8 @@ document.addEventListener('DOMContentLoaded', function () {
   const ruleTabs = document.getElementById('rule-tabs');
   const ruleRadioInputs = ruleTabs ? ruleTabs.querySelectorAll('input[type=radio][name=rule-type]') : [];
   const ruleContentInput = document.getElementById('rule-content-input');
+  /* console.log('[popup调试] ruleTabs:', ruleTabs); */
+  /* console.log('[popup调试] ruleRadioInputs:', ruleRadioInputs, 'length:', ruleRadioInputs.length); */
 
   // 设置按钮跳转到 options 页面
   if (settingsBtn) {
@@ -118,92 +111,100 @@ document.addEventListener('DOMContentLoaded', function () {
   getCurrentTab(function (tab) {
     window._currentTabUrl = tab.url;
 
-    // 读取 tabRules 和 tabTitles，自动匹配并填充
-    chrome.storage.local.get({ tabRules: [], tabTitles: [] }, function (data) {
-      const tabRules = data.tabRules || [];
-      let tabTitles = data.tabTitles || [];
-      // 兼容旧结构：如果 tabTitles 不是数组，则转换为新结构
-      if (!Array.isArray(tabTitles)) {
-        tabTitles = Object.entries(tabTitles).map(([url, newTitle]) => ({
-          url,
-          newTitle,
-          ruleId: null
-        }));
-        // 自动升级存储结构
-        chrome.storage.local.set({ tabTitles });
-      }
-      let matchedRule = null;
-      let matchedTitle = null;
-
-      // 匹配规则，优先顺序：url > glob > regex
-      for (const rule of tabRules) {
-        if (rule.type === 'url' && rule.rule === tab.url) {
-          matchedRule = rule;
-          break;
-        }
-      }
-      if (!matchedRule) {
+      // 只根据 tabRules 匹配并填充
+      chrome.storage.local.get({ tabRules: [] }, function (data) {
+        const tabRules = Array.isArray(data.tabRules) ? data.tabRules : [];
+        let matchedRule = null;
+        // 匹配规则，优先顺序：url > glob > regex
+        /* console.log('[popup调试] 当前tab.url:', tab.url); */
+        /* console.log('[popup调试] 当前tabRules:', tabRules); */
         for (const rule of tabRules) {
-          if (rule.type === 'glob') {
-            // 简单通配符匹配
-            const pattern = '^' + rule.rule.replace(/\*/g, '.*') + '$';
-            if (new RegExp(pattern).test(tab.url)) {
-              matchedRule = rule;
-              break;
-            }
+          if (rule.type === 'url' && rule.rule === tab.url) {
+            matchedRule = rule;
+            break;
           }
         }
-      }
-      if (!matchedRule) {
-        for (const rule of tabRules) {
-          if (rule.type === 'regex') {
-            try {
-              if (new RegExp(rule.rule).test(tab.url)) {
+        if (!matchedRule) {
+          for (const rule of tabRules) {
+            if (rule.type === 'glob') {
+              const pattern = '^' + rule.rule.replace(/\*/g, '.*') + '$';
+              const isMatch = new RegExp(pattern).test(tab.url);
+              /* console.log('[popup调试] 尝试glob:', rule.rule, '->', isMatch); */
+              if (isMatch) {
                 matchedRule = rule;
                 break;
               }
-            } catch (e) {}
+            }
           }
         }
-      }
-
-      // 查找 tabTitles 记录
-      for (const t of tabTitles) {
-        if (t.url === tab.url) {
-          matchedTitle = t;
-          break;
+        if (!matchedRule) {
+          for (const rule of tabRules) {
+            if (rule.type === 'regex') {
+              try {
+                const isMatch = new RegExp(rule.rule).test(tab.url);
+                /* console.log('[popup调试] 尝试regex:', rule.rule, '->', isMatch); */
+                if (isMatch) {
+                  matchedRule = rule;
+                  break;
+                }
+              } catch (e) {}
+            }
+          }
         }
-      }
-
-      // 填充 popup
-      if (matchedTitle) {
-        // 优先展示 tabTitles 的 newTitle
-        if (input) input.value = matchedTitle.newTitle;
-        // 规则区默认激活"URL等于"，内容为当前网址
-        if (ruleRadioInputs && ruleRadioInputs.length) {
-          ruleRadioInputs.forEach(radio => radio.checked = radio.value === 'url');
-          currentRuleType = 'url';
+        /* console.log('[popup调试] 最终matchedRule:', matchedRule); */
+        // 填充 popup，并记录当前编辑的规则id
+        if (matchedRule) {
+          /* console.log('[popup调试] matchedRule.type:', matchedRule.type); */
+          window._editingRuleId = matchedRule.id;
+          if (input) input.value = matchedRule.newTitle;
+          if (ruleRadioInputs && ruleRadioInputs.length) {
+            // 先全部 radio 取消 checked，label 移除 active
+            ruleRadioInputs.forEach(radio => {
+              radio.checked = false;
+              const label = document.querySelector(`label[for="rule-type-${radio.value}"]`);
+              if (label) label.classList.remove('active');
+            });
+            // 只为命中类型设置 checked 和 label active
+            const matchedRadio = Array.from(ruleRadioInputs).find(r => r.value === matchedRule.type);
+            if (matchedRadio) {
+              /* console.log('[popup调试] matchedRadio:', matchedRadio, '设置 checked = true 前:', matchedRadio.checked); */
+              matchedRadio.checked = true;
+              /* console.log('[popup调试] matchedRadio:', matchedRadio, '设置 checked = true 后:', matchedRadio.checked); */
+              // 强制触发change事件，确保Bootstrap btn-check机制刷新
+              matchedRadio.dispatchEvent(new Event('change', { bubbles: true }));
+              const label = document.querySelector(`label[for="rule-type-${matchedRadio.value}"]`);
+              if (label) label.classList.add('active');
+            }
+            // 调试：输出所有radio状态
+            ruleRadioInputs.forEach(radio => {
+              /* console.log('[popup调试] radio', radio.value, 'checked:', radio.checked, 'id:', radio.id); */
+            });
+            currentRuleType = matchedRule.type;
+          }
+          if (ruleContentInput) ruleContentInput.value = matchedRule.rule || tab.url;
+        } else {
+          window._editingRuleId = null;
+          if (input) input.value = tab.title;
+          if (input) input.value = tab.title;
+          if (ruleRadioInputs && ruleRadioInputs.length) {
+            // 先全部 radio 取消 checked，label 移除 active
+            ruleRadioInputs.forEach(radio => {
+              radio.checked = false;
+              const label = document.querySelector(`label[for="rule-type-${radio.value}"]`);
+              if (label) label.classList.remove('active');
+            });
+            // 只为 url 类型设置 checked 和 label active
+            const urlRadio = Array.from(ruleRadioInputs).find(r => r.value === 'url');
+            if (urlRadio) {
+              urlRadio.checked = true;
+              const label = document.querySelector(`label[for="rule-type-url"]`);
+              if (label) label.classList.add('active');
+            }
+            currentRuleType = 'url';
+          }
+          if (ruleContentInput) ruleContentInput.value = tab.url;
         }
-        if (ruleContentInput) ruleContentInput.value = tab.url;
-      } else if (matchedRule) {
-        // 没有实例记录但有规则，展示规则的 newTitle
-        if (input) input.value = matchedRule.newTitle;
-        if (ruleRadioInputs && ruleRadioInputs.length) {
-          ruleRadioInputs.forEach(radio => radio.checked = radio.value === matchedRule.type);
-          currentRuleType = matchedRule.type;
-        }
-        // 统配/正则规则内容为空时默认填充当前网址
-        if (ruleContentInput) ruleContentInput.value = matchedRule.rule || tab.url;
-      } else {
-        // 没有命中，临时构造默认规则
-        if (input) input.value = tab.url;
-        if (ruleRadioInputs && ruleRadioInputs.length) {
-          ruleRadioInputs.forEach(radio => radio.checked = radio.value === 'url');
-          currentRuleType = 'url';
-        }
-        if (ruleContentInput) ruleContentInput.value = tab.url;
-      }
-    });
+      });
   });
 
   btn.addEventListener('click', function () {
@@ -221,48 +222,68 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     getCurrentTab(function (tab) {
-      chrome.storage.local.get({ tabRules: [], tabTitles: [] }, function (data) {
-        let tabRules = data.tabRules || [];
-        let tabTitles = data.tabTitles || [];
-        let ruleId = null;
+      const currentUrl = tab.url;
+      // 校验规则能否命中当前页面
+      let canMatch = false;
+      if (currentRuleType === 'url' && ruleContent === currentUrl) {
+        canMatch = true;
+      } else if (currentRuleType === 'glob') {
+        const globToReg = s => new RegExp('^' + s.replace(/\*/g, '.*') + '$');
+        if (globToReg(ruleContent).test(currentUrl)) canMatch = true;
+      } else if (currentRuleType === 'regex') {
+        try {
+          if (new RegExp(ruleContent).test(currentUrl)) canMatch = true;
+        } catch (e) {}
+      }
+      if (!canMatch) {
+        status.textContent = '规则无法命中当前页面，请检查规则内容';
+        status.style.color = 'red';
+        return;
+      }
 
-        // 查找是否已有相同规则
-        let existingRule = tabRules.find(r => r.type === currentRuleType && r.rule === ruleContent);
-        if (existingRule) {
-          // 更新规则名称
-          existingRule.newTitle = newTitle;
-          ruleId = existingRule.id;
+      chrome.storage.local.get({ tabRules: [] }, function (data) {
+        let tabRules = Array.isArray(data.tabRules) ? data.tabRules : [];
+        // 优先判断是否处于编辑模式（弹窗已加载某条规则）
+        let editingRuleId = window._editingRuleId;
+        if (editingRuleId) {
+          tabRules = tabRules.map(r =>
+            r.id === editingRuleId
+              ? { ...r, type: currentRuleType, rule: ruleContent, newTitle }
+              : r
+          );
         } else {
-          // 新增规则
-          ruleId = 'rule_' + Date.now();
-          tabRules.push({
-            id: ruleId,
-            type: currentRuleType,
-            rule: ruleContent,
-            newTitle: newTitle
-          });
+          // 没有编辑模式时，按类型+内容查找是否有命中规则
+          let foundId = null;
+          for (const rule of tabRules) {
+            if (rule.type === currentRuleType && rule.rule === ruleContent) {
+              foundId = rule.id;
+              break;
+            }
+          }
+          if (foundId) {
+            tabRules = tabRules.map(r =>
+              r.id === foundId
+                ? { ...r, type: currentRuleType, rule: ruleContent, newTitle }
+                : r
+            );
+          } else {
+            // 新增规则
+            foundId = 'rule_' + Date.now();
+            tabRules.push({
+              id: foundId,
+              type: currentRuleType,
+              rule: ruleContent,
+              newTitle: newTitle
+            });
+          }
         }
-
-        // 更新/新增 tabTitles 实例记录
-        let existingTitle = tabTitles.find(t => t.url === tab.url);
-        if (existingTitle) {
-          existingTitle.newTitle = newTitle;
-          existingTitle.ruleId = ruleId;
-        } else {
-          tabTitles.push({
-            url: tab.url,
-            newTitle: newTitle,
-            ruleId: ruleId
-          });
-        }
-
         // 持久化
-        console.log('即将保存到 storage:', { tabRules, tabTitles });
-        chrome.storage.local.set({ tabRules, tabTitles }, function () {
-          console.log('storage 保存完成');
+        /* console.log('即将保存到 storage:', { tabRules }); */
+        chrome.storage.local.set({ tabRules }, function () {
+          /* console.log('storage 保存完成'); */
           // 设置标签页标题
           setTabTitle(tab.id, newTitle, function (resp) {
-            console.log('setTabTitle 响应:', resp);
+            /* console.log('setTabTitle 响应:', resp); */
             status.textContent = '保存成功，标签名已更新';
             status.style.color = 'green';
             setTimeout(() => {

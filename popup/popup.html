@@ -3,46 +3,40 @@
 <head>
   <meta charset="UTF-8">
   <title>标签页重命名</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
   <script>console.log('popup.html loaded')</script>
   <div class="popup-container">
-    <div class="popup-header">
-      <h2 class="popup-title">标签页重命名</h2>
-      <button id="settings-btn" title="设置" class="icon-btn">
+    <div class="d-flex align-items-center justify-content-between mb-2" style="min-height:40px;">
+      <h2 class="h5 mb-0">标签页重命名</h2>
+      <button id="settings-btn" title="设置" class="btn btn-light btn-sm ms-2">
         <span>⚙️</span>
       </button>
     </div>
     <div class="rule-section">
-      <div class="rule-label-row">
-        <span class="rule-label">规则</span>
-        <button id="expand-rule-btn" class="icon-btn">
-          <span>▼</span>
-        </button>
+      <div class="mb-2">
+        <div id="rule-tabs" class="btn-group" role="group" aria-label="规则类型">
+          <input type="radio" class="btn-check" name="rule-type" id="rule-type-url" value="url" autocomplete="off" >
+          <label class="btn btn-outline-primary btn-sm" for="rule-type-url">URL等于</label>
+          <input type="radio" class="btn-check" name="rule-type" id="rule-type-glob" value="glob" autocomplete="off">
+          <label class="btn btn-outline-primary btn-sm" for="rule-type-glob">统配</label>
+          <input type="radio" class="btn-check" name="rule-type" id="rule-type-regex" value="regex" autocomplete="off">
+          <label class="btn btn-outline-primary btn-sm" for="rule-type-regex">正则</label>
+        </div>
       </div>
-      <div id="rule-tabs" class="rule-tabs" style="display: none;">
-        <label class="rule-radio">
-          <input type="radio" name="rule-type" value="url" checked>
-          URL等于
-        </label>
-        <label class="rule-radio">
-          <input type="radio" name="rule-type" value="glob">
-          统配
-        </label>
-        <label class="rule-radio">
-          <input type="radio" name="rule-type" value="regex">
-          正则
-        </label>
-      </div>
-      <div class="rule-content-row">
-        <span class="rule-content-label">规则内容</span>
-        <input type="text" id="rule-content-input" placeholder="请输入规则内容">
+      <div class="mb-3">
+        <label for="rule-content-input" class="form-label">规则内容</label>
+        <textarea id="rule-content-input" class="form-control form-control-sm" rows="2" style="resize:vertical;width:100%;" placeholder="请输入规则内容"></textarea>
       </div>
     </div>
-    <input type="text" id="tab-title-input" placeholder="输入新标签名称">
-    <button id="rename-btn">保存</button>
-    <div id="status"></div>
+    <div class="mb-3">
+      <label for="tab-title-input" class="form-label">新标签名称</label>
+      <textarea id="tab-title-input" class="form-control form-control-sm" rows="2" style="resize:vertical;width:100%;" placeholder="输入新标签名称"></textarea>
+    </div>
+    <button id="rename-btn" class="btn btn-primary btn-sm w-100 mb-2">保存</button>
+    <div id="status" class="text-center small"></div>
   </div>
   <script src="popup.js"></script>
 </body>
