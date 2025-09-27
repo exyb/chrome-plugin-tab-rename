@@ -10,14 +10,19 @@
   <script>console.log('popup.html loaded')</script>
   <div class="popup-container">
     <div class="d-flex align-items-center justify-content-between mb-2" style="min-height:40px;">
-      <h2 class="h5 mb-0">__MSG_popupTitle__</h2>
-      <select id="lang-select" class="form-select form-select-sm ms-2" style="width:auto;min-width:90px;">
-        <option value="zh_CN">中文</option>
-        <option value="en">English</option>
-      </select>
-      <button id="settings-btn" title="__MSG_settings__" class="btn btn-light btn-sm ms-2">
-        <span>⚙️</span>
-      </button>
+      <h3 class="h5 mb-0">__MSG_popupTitle__</h3>
+      <div class="d-flex align-items-center" style="gap:6px;">
+        <select id="lang-select" class="form-select form-select-sm" style="width:70px;min-width:0;padding:2px 8px;background:transparent;border:none;">
+          <option value="zh_CN">中文</option>
+          <option value="en">English</option>
+        </select>
+        <button id="darkmode-btn" title="Dark Mode" class="btn btn-sm" style="font-size:18px;background:transparent;border:none;padding:2px 8px;">
+          <span id="darkmode-icon">🌙</span>
+        </button>
+        <button id="settings-btn" title="__MSG_settings__" class="btn btn-sm" style="background:transparent;border:none;padding:2px 8px;">
+          <span>⚙️</span>
+        </button>
+      </div>
     </div>
     <div class="rule-section">
       <div class="mb-2">

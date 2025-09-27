@@ -2,11 +2,65 @@
 /* 现代风格，参考常见 Chrome 插件弹窗设计 */
 
 body {
-  margin: 0;
-  padding: 0;
-  width: 400px;
-  font-family: "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
-  background: #f7f8fa;
+  min-width: 340px;
+  min-height: 420px;
+  background: #fff;
+  color: #222;
+  font-family: "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Arial", sans-serif;
+}
+body.darkmode {
+  background: #23272f !important;
+  color: #e0e0e0 !important;
+}
+.popup-container.darkmode,
+body.darkmode .popup-container {
+  background: #23272f !important;
+  color: #e0e0e0 !important;
+}
+body.darkmode .form-control,
+body.darkmode .form-select,
+body.darkmode textarea,
+body.darkmode input {
+  background: #2c313a !important;
+  color: #e0e0e0 !important;
+  border-color: #444 !important;
+}
+body.darkmode .btn,
+body.darkmode .btn-light {
+  background: #333 !important;
+  color: #e0e0e0 !important;
+  border-color: #444 !important;
+}
+body.darkmode .btn-primary {
+  background: #409eff !important;
+  color: #fff !important;
+  border-color: #409eff !important;
+}
+body.darkmode .form-label,
+body.darkmode .text-center,
+body.darkmode .small {
+  color: #b0b0b0 !important;
+}
+body.darkmode .btn-outline-primary {
+  background: #23272f !important;
+  color: #409eff !important;
+  border-color: #409eff !important;
+}
+body.darkmode .btn-outline-primary.active,
+body.darkmode .btn-outline-primary:active {
+  background: #409eff !important;
+  color: #fff !important;
+}
+body.darkmode .table,
+body.darkmode table {
+  background: #23272f !important;
+  color: #e0e0e0 !important;
+}
+body.darkmode th,
+body.darkmode td {
+  background: #23272f !important;
+  color: #e0e0e0 !important;
+  border-color: #444 !important;
 }
 
 .popup-container {

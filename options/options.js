@@ -37,6 +37,24 @@ function applyI18n() {
 }
 
 document.addEventListener('DOMContentLoaded', function () {
+  // darkmode 读取与应用
+  function applyDarkmode(isDark) {
+    const container = document.querySelector('.options-container');
+    const contentArea = document.querySelector('.content-area');
+    if (isDark) {
+      document.body.classList.add('darkmode');
+      if (container) container.classList.add('darkmode');
+      if (contentArea) contentArea.classList.add('darkmode');
+    } else {
+      document.body.classList.remove('darkmode');
+      if (container) container.classList.remove('darkmode');
+      if (contentArea) contentArea.classList.remove('darkmode');
+    }
+  }
+  chrome.storage.local.get({ darkmode: false }, function(data) {
+    applyDarkmode(data.darkmode);
+  });
+
   // 国际化渲染函数，优先使用自定义语言
   function renderI18n(lang) {
     let messages = {};

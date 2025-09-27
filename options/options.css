@@ -7,6 +7,50 @@ body {
   font-family: "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
   background: #f7f8fa;
 }
+body.darkmode {
+  background: #23272f !important;
+  color: #e0e0e0 !important;
+}
+.options-container.darkmode,
+body.darkmode .options-container {
+  background: #23272f !important;
+  color: #e0e0e0 !important;
+}
+body.darkmode .record-item,
+body.darkmode .options-title,
+body.darkmode .empty-tip {
+  background: #2c313a !important;
+  color: #e0e0e0 !important;
+}
+body.darkmode .record-title-input,
+body.darkmode input,
+body.darkmode textarea {
+  background: #2c313a !important;
+  color: #e0e0e0 !important;
+  border-color: #444 !important;
+}
+body.darkmode .save-btn,
+body.darkmode .del-btn,
+body.darkmode .danger-btn {
+  background: #333 !important;
+  color: #e0e0e0 !important;
+  border-color: #444 !important;
+}
+body.darkmode .save-btn {
+  background: #409eff !important;
+  color: #fff !important;
+  border-color: #409eff !important;
+}
+body.darkmode .del-btn,
+body.darkmode .danger-btn {
+  background: #ff4d4f !important;
+  color: #fff !important;
+  border-color: #ff4d4f !important;
+}
+body.darkmode .del-btn:hover,
+body.darkmode .danger-btn:hover {
+  background: #d9363e !important;
+}
 
 .options-container {
   display: flex;
@@ -113,4 +157,18 @@ body {
   text-align: center;
   font-size: 15px;
   padding: 32px 0;
+}
+
+body.darkmode .sidebar {
+  background: #23272f !important;
+  color: #e0e0e0 !important;
+  border-right: 1px solid #444 !important;
+}
+body.darkmode .sidebar-btn {
+  color: #e0e0e0 !important;
+}
+body.darkmode .sidebar-btn.active,
+body.darkmode .sidebar-btn:hover {
+  background: #2c313a !important;
+  color: #409eff !important;
 }

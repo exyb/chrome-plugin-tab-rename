@@ -48,6 +48,30 @@ function setTabTitle(tabId, title, callback) {
 }
 
 document.addEventListener('DOMContentLoaded', function () {
+  // darkmode 切换逻辑
+  const darkmodeBtn = document.getElementById('darkmode-btn');
+  const darkmodeIcon = document.getElementById('darkmode-icon');
+  function applyDarkmode(isDark) {
+    if (isDark) {
+      document.body.classList.add('darkmode');
+      if (darkmodeIcon) darkmodeIcon.textContent = '☀️';
+    } else {
+      document.body.classList.remove('darkmode');
+      if (darkmodeIcon) darkmodeIcon.textContent = '🌙';
+    }
+  }
+  chrome.storage.local.get({ darkmode: false }, function(data) {
+    applyDarkmode(data.darkmode);
+  });
+  if (darkmodeBtn) {
+    darkmodeBtn.addEventListener('click', function () {
+      const isDark = !document.body.classList.contains('darkmode');
+      chrome.storage.local.set({ darkmode: isDark }, function () {
+        applyDarkmode(isDark);
+      });
+    });
+  }
+
   // 国际化渲染函数，优先使用自定义语言
   function renderI18n(lang) {
     // 读取 messages.json
