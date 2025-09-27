@@ -448,6 +448,8 @@ if (matchedRadio) {
   // 规则类型切换（radio box）
   let currentRuleType = 'url';
 if (ruleRadioInputs && ruleRadioInputs.length) {
+  // 缓存当前tab下每种类型的匹配规则内容
+  window._tabRuleContentMap = window._tabRuleContentMap || {};
   ruleRadioInputs.forEach(radio => {
     radio.addEventListener('change', function () {
       if (this.checked) {
@@ -459,9 +461,14 @@ if (ruleRadioInputs && ruleRadioInputs.length) {
         });
         const currentLabel = document.querySelector(`label[for="rule-type-${currentRuleType}"]`);
         if (currentLabel) currentLabel.classList.add('active');
-        // 2. 切换时，规则内容直接重置为当前网页网址
+        // 2. 切换时，优先显示该类型的自定义规则内容，否则显示当前网址
         if (ruleContentInput) {
-          ruleContentInput.value = window._currentTabUrl || '';
+          const map = window._tabRuleContentMap || {};
+          if (map[currentRuleType]) {
+            ruleContentInput.value = map[currentRuleType];
+          } else {
+            ruleContentInput.value = window._currentTabUrl || '';
+          }
         }
         // 3. 如果切换到 url 类型且标签名输入框为空，也填充当前网址
         if (currentRuleType === 'url' && input && (!input.value || input.value === '')) {
@@ -480,11 +487,11 @@ if (ruleRadioInputs && ruleRadioInputs.length) {
         const tabRules = Array.isArray(data.tabRules) ? data.tabRules : [];
         let matchedRule = null;
         // 匹配规则，优先顺序：url > glob > regex
-        /* console.log('[popup调试] 当前tab.url:', tab.url); */
-        /* console.log('[popup调试] 当前tabRules:', tabRules); */
+        let ruleContentMap = { url: '', glob: '', regex: '' };
         for (const rule of tabRules) {
           if (rule.type === 'url' && rule.rule === tab.url) {
             matchedRule = rule;
+            ruleContentMap['url'] = rule.rule;
             break;
           }
         }
@@ -493,9 +500,9 @@ if (ruleRadioInputs && ruleRadioInputs.length) {
             if (rule.type === 'glob') {
               const pattern = '^' + rule.rule.replace(/\*/g, '.*') + '$';
               const isMatch = new RegExp(pattern).test(tab.url);
-              /* console.log('[popup调试] 尝试glob:', rule.rule, '->', isMatch); */
               if (isMatch) {
                 matchedRule = rule;
+                ruleContentMap['glob'] = rule.rule;
                 break;
               }
             }
@@ -506,58 +513,52 @@ if (ruleRadioInputs && ruleRadioInputs.length) {
             if (rule.type === 'regex') {
               try {
                 const isMatch = new RegExp(rule.rule).test(tab.url);
-                /* console.log('[popup调试] 尝试regex:', rule.rule, '->', isMatch); */
                 if (isMatch) {
                   matchedRule = rule;
+                  ruleContentMap['regex'] = rule.rule;
                   break;
                 }
               } catch (e) {}
             }
           }
         }
-        /* console.log('[popup调试] 最终matchedRule:', matchedRule); */
+        // 额外缓存所有类型的规则内容
+        for (const rule of tabRules) {
+          if (rule.type === 'url') ruleContentMap['url'] = rule.rule;
+          if (rule.type === 'glob') ruleContentMap['glob'] = rule.rule;
+          if (rule.type === 'regex') ruleContentMap['regex'] = rule.rule;
+        }
+        window._tabRuleContentMap = ruleContentMap;
         // 填充 popup，并记录当前编辑的规则id
         if (matchedRule) {
-          /* console.log('[popup调试] matchedRule.type:', matchedRule.type); */
           window._editingRuleId = matchedRule.id;
           if (input) input.value = matchedRule.newTitle;
           if (ruleRadioInputs && ruleRadioInputs.length) {
-            // 先全部 radio 取消 checked，label 移除 active
             ruleRadioInputs.forEach(radio => {
               radio.checked = false;
               const label = document.querySelector(`label[for="rule-type-${radio.value}"]`);
               if (label) label.classList.remove('active');
             });
-            // 只为命中类型设置 checked 和 label active
             const matchedRadio = Array.from(ruleRadioInputs).find(r => r.value === matchedRule.type);
             if (matchedRadio) {
-              /* console.log('[popup调试] matchedRadio:', matchedRadio, '设置 checked = true 前:', matchedRadio.checked); */
               matchedRadio.checked = true;
-              /* console.log('[popup调试] matchedRadio:', matchedRadio, '设置 checked = true 后:', matchedRadio.checked); */
               // 强制触发change事件，确保Bootstrap btn-check机制刷新
               matchedRadio.dispatchEvent(new Event('change', { bubbles: true }));
               const label = document.querySelector(`label[for="rule-type-${matchedRadio.value}"]`);
               if (label) label.classList.add('active');
             }
-            // 调试：输出所有radio状态
-            ruleRadioInputs.forEach(radio => {
-              /* console.log('[popup调试] radio', radio.value, 'checked:', radio.checked, 'id:', radio.id); */
-            });
             currentRuleType = matchedRule.type;
           }
           if (ruleContentInput) ruleContentInput.value = matchedRule.rule || tab.url;
         } else {
           window._editingRuleId = null;
           if (input) input.value = tab.title;
-          if (input) input.value = tab.title;
           if (ruleRadioInputs && ruleRadioInputs.length) {
-            // 先全部 radio 取消 checked，label 移除 active
             ruleRadioInputs.forEach(radio => {
               radio.checked = false;
               const label = document.querySelector(`label[for="rule-type-${radio.value}"]`);
               if (label) label.classList.remove('active');
             });
-            // 只为 url 类型设置 checked 和 label active
             const urlRadio = Array.from(ruleRadioInputs).find(r => r.value === 'url');
             if (urlRadio) {
               urlRadio.checked = true;
@@ -567,6 +568,8 @@ if (ruleRadioInputs && ruleRadioInputs.length) {
             currentRuleType = 'url';
           }
           if (ruleContentInput) ruleContentInput.value = tab.url;
+          // 没有匹配规则时，清空缓存
+          window._tabRuleContentMap = { url: '', glob: '', regex: '' };
         }
       });
   });
