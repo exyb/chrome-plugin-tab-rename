@@ -7,8 +7,8 @@
       "run_at": "document_idle"
     }
   ],
-  "name": "标签页重命名器",
-  "description": "通过插件按钮为当前标签页改名，并管理标签名称-网址记录。",
+  "name": "__MSG_extensionName__",
+  "description": "__MSG_extensionDesc__",
   "version": "1.0.0",
   "permissions": [
     "tabs",
@@ -36,5 +36,6 @@
   },
   "host_permissions": [
     "<all_urls>"
-  ]
+  ],
+  "default_locale": "zh_CN"
 }

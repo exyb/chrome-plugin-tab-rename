@@ -48,6 +48,27 @@ function setTabTitle(tabId, title, callback) {
 }
 
 document.addEventListener('DOMContentLoaded', function () {
+  // 自动替换页面中的 __MSG_xxx__ 占位符为 chrome.i18n 国际化文本
+  document.querySelectorAll('*').forEach(function (el) {
+    if (el.childNodes.length === 1 && el.childNodes[0].nodeType === Node.TEXT_NODE) {
+      const text = el.textContent;
+      const match = text.match(/__MSG_(\w+)__/);
+      if (match) {
+        const msg = chrome.i18n.getMessage(match[1]);
+        if (msg) el.textContent = msg;
+      }
+    }
+    // 替换属性中的占位符
+    Array.from(el.attributes).forEach(function (attr) {
+      const val = attr.value;
+      const match = val.match(/__MSG_(\w+)__/);
+      if (match) {
+        const msg = chrome.i18n.getMessage(match[1]);
+        if (msg) el.setAttribute(attr.name, msg);
+      }
+    });
+  });
+
   const input = document.getElementById('tab-title-input');
   const btn = document.getElementById('rename-btn');
   const status = document.getElementById('status');

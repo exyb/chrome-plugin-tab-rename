@@ -1,0 +1,130 @@
+{
+  "extensionName": {
+    "message": "Extension Settings",
+    "description": "插件设置页面标题"
+  },
+  "rulesPage": {
+    "message": "Rules Page",
+    "description": "侧边栏和页面标题：规则页面"
+  },
+  "instancesPage": {
+    "message": "Instances Page",
+    "description": "侧边栏和页面标题：实例页面"
+  },
+  "testPage": {
+    "message": "Test Page",
+    "description": "侧边栏和页面标题：测试页面"
+  },
+  "loadingRules": {
+    "message": "Loading rules list...",
+    "description": "规则列表加载提示"
+  },
+  "instancesDesc": {
+    "message": "The list of matched instances will be shown here.",
+    "description": "实例页面描述"
+  },
+  "testDesc": {
+    "message": "This area is for rule testing.",
+    "description": "测试页面描述"
+  },
+  "extensionDesc": {
+    "message": "Rename the current tab and manage tab name-URL records.",
+    "description": "插件描述"
+  },
+  "popupTitle": {
+    "message": "Tab Renamer",
+    "description": "popup页面标题"
+  },
+  "settings": {
+    "message": "Settings",
+    "description": "设置按钮的title"
+  },
+  "ruleTypeLabel": {
+    "message": "Rule Type",
+    "description": "规则类型分组的aria-label"
+  },
+  "ruleTypeUrl": {
+    "message": "URL equals",
+    "description": "规则类型tab：URL等于"
+  },
+  "ruleTypeGlob": {
+    "message": "Glob",
+    "description": "规则类型tab：统配"
+  },
+  "ruleTypeRegex": {
+    "message": "Regex",
+    "description": "规则类型tab：正则"
+  },
+  "ruleContentLabel": {
+    "message": "Rule Content",
+    "description": "规则内容label"
+  },
+  "ruleContentPlaceholder": {
+    "message": "Please enter rule content",
+    "description": "规则内容输入框placeholder"
+  },
+  "tabTitleLabel": {
+    "message": "New Tab Name",
+    "description": "新标签名称label"
+  },
+  "tabTitlePlaceholder": {
+    "message": "Enter new tab name",
+    "description": "新标签名称输入框placeholder"
+  },
+  "save": {
+    "message": "Save",
+    "description": "保存按钮"
+  },
+  "addRule": {
+    "message": "Add Rule",
+    "description": "新增规则按钮"
+  },
+  "edit": {
+    "message": "Edit",
+    "description": "编辑按钮"
+  },
+  "delete": {
+    "message": "Delete",
+    "description": "删除按钮"
+  },
+  "ruleContent": {
+    "message": "Rule Content",
+    "description": "规则内容"
+  },
+  "newTabName": {
+    "message": "New Tab Name",
+    "description": "新标签名"
+  },
+  "id": {
+    "message": "ID",
+    "description": "规则ID"
+  },
+  "type": {
+    "message": "Type",
+    "description": "规则类型"
+  },
+  "action": {
+    "message": "Action",
+    "description": "操作"
+  },
+  "noRules": {
+    "message": "No rules.",
+    "description": "暂无规则"
+  },
+  "confirmDelete": {
+    "message": "Are you sure you want to delete this rule?",
+    "description": "删除确认"
+  },
+  "cannotAccessStorage": {
+    "message": "Cannot access extension storage.",
+    "description": "无法访问插件存储"
+  },
+  "saveEdit": {
+    "message": "Save",
+    "description": "保存编辑"
+  },
+  "cancelEdit": {
+    "message": "Cancel",
+    "description": "取消编辑"
+  }
+}
