@@ -1,10 +1,10 @@
 // options.js
 // 侧边导航切换与规则列表渲染
 
-function i18nHtml(html) {
-  // 替换所有 __MSG_xxx__ 占位符为 chrome.i18n.getMessage('xxx')
+function i18nHtml(html, messages) {
+  // 替换所有 __MSG_xxx__ 占位符为 messages[key].message
   return html.replace(/__MSG_(\w+)__/g, function (m, key) {
-    const msg = chrome.i18n.getMessage(key);
+    const msg = messages && messages[key] ? messages[key].message : undefined;
     if (!msg) {
       console.warn('[i18n] 未找到 key:', key, '，占位符:', m);
     }
@@ -37,13 +37,43 @@ function applyI18n() {
 }
 
 document.addEventListener('DOMContentLoaded', function () {
-  applyI18n();
-  // 替换页面 <title> 和主标题国际化
-  const extTitle = chrome.i18n.getMessage('extensionName');
-  const titleTag = document.querySelector('title');
-  if (titleTag && extTitle) titleTag.textContent = extTitle;
-  const h1Tag = document.querySelector('h1');
-  if (h1Tag && extTitle) h1Tag.textContent = extTitle;
+  // 国际化渲染函数，优先使用自定义语言
+  function renderI18n(lang) {
+    let messages = {};
+    function applyI18n() {
+      document.querySelectorAll('*').forEach(function (el) {
+        if (el.childNodes.length === 1 && el.childNodes[0].nodeType === Node.TEXT_NODE) {
+          el.textContent = el.textContent.replace(/__MSG_(\w+)__/g, function (m, key) {
+            return messages[key] ? messages[key].message : m;
+          });
+        }
+        Array.from(el.attributes).forEach(function (attr) {
+          attr.value = attr.value.replace(/__MSG_(\w+)__/g, function (m, key) {
+            return messages[key] ? messages[key].message : m;
+          });
+        });
+      });
+      // 替换页面 <title> 和主标题国际化
+      const extTitle = messages['extensionName'] ? messages['extensionName'].message : '';
+      const titleTag = document.querySelector('title');
+      if (titleTag && extTitle) titleTag.textContent = extTitle;
+      const h1Tag = document.querySelector('h1');
+      if (h1Tag && extTitle) h1Tag.textContent = extTitle;
+    }
+    fetch(chrome.runtime.getURL('_locales/' + lang + '/messages.json'))
+      .then(res => res.json())
+      .then(json => {
+        messages = json;
+        applyI18n();
+        // 渲染规则列表（需在国际化后渲染）
+        if (typeof renderRulesList === 'function') renderRulesList(messages);
+      });
+  }
+  chrome.storage.local.get({ lang: '' }, function (data) {
+    let lang = data.lang || chrome.i18n.getUILanguage();
+    if (lang !== 'zh_CN' && lang !== 'en') lang = 'zh_CN';
+    renderI18n(lang);
+  });
   // 页面结构诊断
   const container = document.querySelector('.options-container');
   if (container) {
@@ -82,7 +112,7 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   // 新增规则表单
-  function renderAddRuleForm() {
+  function renderAddRuleForm(messages) {
     const rulesList = document.getElementById('rules-list');
     if (!rulesList) return;
     const formDiv = document.createElement('div');
@@ -99,7 +129,7 @@ document.addEventListener('DOMContentLoaded', function () {
         <input type="text" id="add-rule-title" placeholder="__MSG_newTabName__" style="width:120px;" required />
         <button type="submit" style="padding:4px 16px;background:#409eff;color:#fff;border:none;border-radius:4px;cursor:pointer;">__MSG_addRule__</button>
       </form>
-    `);
+    `, messages);
     rulesList.parentNode.insertBefore(formDiv, rulesList);
 
     formDiv.querySelector('#add-rule-form').addEventListener('submit', function(e) {
@@ -125,23 +155,23 @@ document.addEventListener('DOMContentLoaded', function () {
           newTitle
         });
         chrome.storage.local.set({ tabRules }, function () {
-          renderRulesList();
+          renderRulesList(messages);
         });
       });
     });
   }
 
   // 渲染 tabRules 列表
-  function renderRulesList() {
+  function renderRulesList(messages) {
     const rulesList = document.getElementById('rules-list');
     if (!rulesList) return;
     if (!chrome || !chrome.storage || !chrome.storage.local) {
-      rulesList.textContent = '无法访问插件存储。';
+      rulesList.textContent = messages && messages['cannotAccessStorage'] ? messages['cannotAccessStorage'].message : '无法访问插件存储。';
       return;
     }
     // 渲染新增规则表单
     if (!document.getElementById('add-rule-form')) {
-      renderAddRuleForm();
+      renderAddRuleForm(messages);
     }
     chrome.storage.local.get({ tabRules: [] }, function(data) {
       const tabRules = Array.isArray(data.tabRules) ? data.tabRules : [];
@@ -177,8 +207,7 @@ document.addEventListener('DOMContentLoaded', function () {
         window.console.log('没有找到 newTitle');
       }
       if (tabRules.length === 0) {
-        rulesList.textContent = '__MSG_noRules__';
-        applyI18n();
+        rulesList.textContent = messages && messages['noRules'] ? messages['noRules'].message : '__MSG_noRules__';
         return;
       }
       let html = '<table style="width:100%;border-collapse:collapse;"><thead><tr>' +
@@ -203,7 +232,7 @@ document.addEventListener('DOMContentLoaded', function () {
         </tr>`;
       }
       html += '</tbody></table>';
-      rulesList.innerHTML = i18nHtml(html);
+      rulesList.innerHTML = i18nHtml(html, messages);
 
       // 绑定删除事件
       rulesList.querySelectorAll('.delete-rule-btn').forEach(btn => {
@@ -211,12 +240,12 @@ document.addEventListener('DOMContentLoaded', function () {
           const tr = btn.closest('tr');
           const ruleId = tr.getAttribute('data-rule-id');
           if (!ruleId) return;
-          if (!confirm(chrome.i18n.getMessage('confirmDelete'))) return;
+          if (!confirm(messages && messages['confirmDelete'] ? messages['confirmDelete'].message : '确定要删除该规则吗？')) return;
           chrome.storage.local.get({ tabRules: [] }, function(data) {
             let tabRules = Array.isArray(data.tabRules) ? data.tabRules : [];
             tabRules = tabRules.filter(r => r.id !== ruleId);
             chrome.storage.local.set({ tabRules }, function () {
-              renderRulesList();
+              renderRulesList(messages);
             });
           });
         });
@@ -249,26 +278,26 @@ document.addEventListener('DOMContentLoaded', function () {
                 <button class="save-edit-btn" style="margin-right:8px;">__MSG_saveEdit__</button>
                 <button class="cancel-edit-btn">__MSG_cancelEdit__</button>
               </td>
-            `);
+            `, messages);
             // 保存
             tr.querySelector('.save-edit-btn').addEventListener('click', function () {
               const newType = tr.querySelector('.edit-type').value;
               const newRule = tr.querySelector('.edit-rule').value.trim();
               const newTitle = tr.querySelector('.edit-title').value.trim();
               if (!newRule || !newTitle) {
-                alert('规则内容和新标签名不能为空');
+                alert(messages && messages['ruleContentPlaceholder'] ? messages['ruleContentPlaceholder'].message : '规则内容和新标签名不能为空');
                 return;
               }
               rule.type = newType;
               rule.rule = newRule;
               rule.newTitle = newTitle;
               chrome.storage.local.set({ tabRules }, function () {
-                renderRulesList();
+                renderRulesList(messages);
               });
             });
             // 取消
             tr.querySelector('.cancel-edit-btn').addEventListener('click', function () {
-              renderRulesList();
+              renderRulesList(messages);
             });
           });
         });
@@ -276,5 +305,5 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
   // 初始渲染
-  renderRulesList();
+  // renderRulesList(); // 由 renderI18n(messages) 调用
 });

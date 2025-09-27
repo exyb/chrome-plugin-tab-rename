@@ -48,24 +48,47 @@ function setTabTitle(tabId, title, callback) {
 }
 
 document.addEventListener('DOMContentLoaded', function () {
-  // 自动替换页面中的 __MSG_xxx__ 占位符为 chrome.i18n 国际化文本
-  document.querySelectorAll('*').forEach(function (el) {
-    if (el.childNodes.length === 1 && el.childNodes[0].nodeType === Node.TEXT_NODE) {
-      const text = el.textContent;
-      const match = text.match(/__MSG_(\w+)__/);
-      if (match) {
-        const msg = chrome.i18n.getMessage(match[1]);
-        if (msg) el.textContent = msg;
-      }
+  // 国际化渲染函数，优先使用自定义语言
+  function renderI18n(lang) {
+    // 读取 messages.json
+    let messages = {};
+    function applyI18n() {
+      document.querySelectorAll('*').forEach(function (el) {
+        if (el.childNodes.length === 1 && el.childNodes[0].nodeType === Node.TEXT_NODE) {
+          el.textContent = el.textContent.replace(/__MSG_(\w+)__/g, function (m, key) {
+            return messages[key] ? messages[key].message : m;
+          });
+        }
+        Array.from(el.attributes).forEach(function (attr) {
+          attr.value = attr.value.replace(/__MSG_(\w+)__/g, function (m, key) {
+            return messages[key] ? messages[key].message : m;
+          });
+        });
+      });
     }
-    // 替换属性中的占位符
-    Array.from(el.attributes).forEach(function (attr) {
-      const val = attr.value;
-      const match = val.match(/__MSG_(\w+)__/);
-      if (match) {
-        const msg = chrome.i18n.getMessage(match[1]);
-        if (msg) el.setAttribute(attr.name, msg);
-      }
+    // 加载对应语言的 messages.json
+    fetch(chrome.runtime.getURL('_locales/' + lang + '/messages.json'))
+      .then(res => res.json())
+      .then(json => {
+        messages = json;
+        applyI18n();
+      });
+  }
+
+  // 初始化语言选择
+  const langSelect = document.getElementById('lang-select');
+  chrome.storage.local.get({ lang: '' }, function (data) {
+    let lang = data.lang || chrome.i18n.getUILanguage();
+    if (lang !== 'zh_CN' && lang !== 'en') lang = 'zh_CN';
+    langSelect.value = lang;
+    renderI18n(lang);
+  });
+
+  // 监听语言切换
+  langSelect.addEventListener('change', function () {
+    const lang = langSelect.value;
+    chrome.storage.local.set({ lang }, function () {
+      renderI18n(lang);
     });
   });
 
